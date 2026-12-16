@@ -1172,7 +1172,7 @@ function freeAt(x, z, hx, hz){
   return true;
 }
 function fitsRoom(r, x, z, hx, hz){
-  const b = ROOMS[r].b, p = 0.10;
+  const b = ROOMS[r].b, p = 0.06;
   return (x-hx > b.x1+p) && (x+hx < b.x2-p) && (z-hz > b.z1+p) && (z+hz < b.z2-p);
 }
 function bboxOf(rec){ return new THREE.Box3().setFromObject(rec.g); }
@@ -1279,6 +1279,20 @@ function addPiece(id){
     const fp = footprint(w, d, c.rot);
     if(fitsRoom(room, c.x, c.z, fp.hx, fp.hz) && freeAt(c.x, c.z, fp.hx, fp.hz)){
       spot = { x:c.x, z:c.z, rot:c.rot, hx:fp.hx, hz:fp.hz }; break;
+    }
+  }
+  if(!spot){
+    /* fall back to a sweep of the whole room, nearest to the camera first */
+    const b2 = ROOMS[room].b, grid = [];
+    for(let z = b2.z1+0.42; z < b2.z2-0.38; z += 0.25)
+      for(let x = b2.x1+0.42; x < b2.x2-0.38; x += 0.25)
+        grid.push({ x:x, z:z, rot:0 });
+    grid.sort(function(p,q){ return Math.hypot(p.x-px, p.z-pz) - Math.hypot(q.x-px, q.z-pz); });
+    for(const c of grid){
+      const fp = footprint(w, d, c.rot);
+      if(fitsRoom(room, c.x, c.z, fp.hx, fp.hz) && freeAt(c.x, c.z, fp.hx, fp.hz)){
+        spot = { x:c.x, z:c.z, rot:c.rot, hx:fp.hx, hz:fp.hz }; break;
+      }
     }
   }
   if(!spot){ toast('مفيش مكان فاضي هنا — جرّب تبعد شوية'); return; }
